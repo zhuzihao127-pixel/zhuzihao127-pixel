@@ -1,23 +1,29 @@
 <div align="center">
   <picture>
     <source media="(max-width: 600px)" srcset="./assets/generated/observatory-header-mobile.svg">
-    <img src="./assets/generated/observatory-header.svg" width="850" alt="zhuzihao127-pixel 的动态开源星图，两条旋臂分别是 AI 与推理、数学建模">
+    <img src="./assets/generated/observatory-header.svg" width="850" alt="zhuzihao127-pixel 的动态开源星图，两条旋臂分别是 AI 与医学影像、AI Agent 开源">
   </picture>
 </div>
 
-**星图导览** · 两条旋臂分别对应 AI 推理和数学建模。标注名称的星对应下方的公开仓库。
+**星图导览** · 两条旋臂分别对应 AI 与医学影像、AI Agent 开源。标注名称的星对应下方的项目。
 
 ## 项目轨道 · Projects
 
-### 01 · AI 与推理
+### 01 · AI 与医学影像
 
-[**submission**](https://github.com/zhuzihao127-pixel/submission) · Python 推理代码<br>
-*Python inference code.*
+[**cat-pose-monitor**](https://github.com/zhuzihao127-pixel/cat-pose-monitor) · 用摄像头、视频或图片识别猫的 17 个骨架关键点，可导出逐帧坐标<br>
+*Cat pose monitoring with 17 keypoints, webcam preview and JSONL export.*
 
-### 02 · 数学建模
+另有乳腺超声 VLM 报告属性、医学图像分割等研究仓库，暂未公开。
 
-[**GMCM_LaTeX_overleaf**](https://github.com/zhuzihao127-pixel/GMCM_LaTeX_overleaf) · 2025 年研究生数学建模竞赛 Overleaf 模板<br>
-*Overleaf template for the 2025 graduate mathematical modeling competition.* Fork 自 [springli07](https://github.com/springli07/GMCM_LaTeX_overleaf)。
+### 02 · AI Agent 开源贡献
+
+| 项目 | 贡献 | 状态 |
+|---|---|---|
+| [zzet/gortex](https://github.com/zzet/gortex) · AI agent 代码智能引擎 | [#2225](https://github.com/zzet/gortex/pull/2225) Stop 报告区分主 agent 与子 agent 的编辑，并给会话状态加跨进程锁 | 已合并 |
+| [shuxiachai/academic-commercialization-agent](https://github.com/shuxiachai/academic-commercialization-agent) · 论文成果转化评估多 agent 工具 | [#929](https://github.com/shuxiachai/academic-commercialization-agent/pull/929) 结论行带同义注释（如 `DEFER（暂缓）`）时仍按纯裁决处理，改为引用理由句 | 已合并 |
+| [Abilityai/trinity](https://github.com/Abilityai/trinity) · 自托管 AI agent 平台 | [#5151](https://github.com/Abilityai/trinity/pull/5151) 预览文件名含非 Latin-1 字符的文件 | 审核中 |
+| [FalkorDB/GraphRAG-SDK](https://github.com/FalkorDB/GraphRAG-SDK) · GraphRAG 应用框架 | [#496](https://github.com/FalkorDB/GraphRAG-SDK/pull/496) 指代消解模型加载失败时撤销 Longformer 补丁 | 审核中 |
 
 [浏览全部公开仓库 ↗](https://github.com/zhuzihao127-pixel?tab=repositories)
 

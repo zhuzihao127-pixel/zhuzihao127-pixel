@@ -2,22 +2,25 @@ username: zhuzihao127-pixel
 
 profile:
   name: zhuzihao127-pixel
-  tagline: 应用 AI 与科学计算
+  tagline: 医学影像 AI · AI Agent 开源贡献
   philosophy: Applied AI & Scientific Computing
   observatory: true
 
 galaxy_arms:
-  - name: AI 与推理
+  - name: AI 与医学影像
     items: [Python]
-  - name: 数学建模
-    items: [LaTeX]
+  - name: AI Agent 开源
+    items: [Go]
 
 projects:
-  - repo: zhuzihao127-pixel/submission
-    description: Python inference code.
+  - repo: zhuzihao127-pixel/cat-pose-monitor
+    description: Cat pose monitoring with 17 keypoints, webcam preview and JSONL export.
     arm: 0
-  - repo: zhuzihao127-pixel/GMCM_LaTeX_overleaf
-    description: An Overleaf template for the 2025 graduate mathematical modeling competition (fork).
+  - repo: zzet/gortex
+    description: Code-intelligence engine for AI agents (contributor).
+    arm: 1
+  - repo: shuxiachai/academic-commercialization-agent
+    description: Multi-agent research-to-commercialization assessment (contributor).
     arm: 1
 
 theme:
