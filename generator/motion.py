@@ -55,7 +55,10 @@ CATALOG = {
 
 
 class Motion:
-    def __init__(self, enabled: bool = True) -> None:
+    """Skip entrance effects for instantly readable charts, keeping ongoing motion."""
+
+    def __init__(self, enabled: bool = True, *, entrance: bool = True) -> None:
+        self.entrance = enabled and entrance
         self.enabled = enabled
         self._used: dict[str, str] = {}
         self._defined: dict[str, str] = {}
@@ -68,6 +71,8 @@ class Motion:
         only=True marks an element that exists just for motion.
         """
         if not self.enabled:
+            return ""
+        if not self.entrance and name in {"ignite", "arrive", "pop", "soft", "grow", "ldraw", "rise"}:
             return ""
         self._used[name] = self._defined[name] if name in self._defined else CATALOG[name]
         style = []

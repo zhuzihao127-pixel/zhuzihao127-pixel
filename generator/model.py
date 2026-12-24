@@ -13,7 +13,7 @@ from generator.data import Repo, Snapshot
 ALIASES = {"docker": "dockerfile", "vue.js": "vue", "node.js": "javascript"}
 MIN_SHARE = 0.15          # a repository joins an arm when its languages are at least this much of its code
 STAR_LIMIT = 48           # repositories drawn in the galaxy
-LABEL_LIMIT = 4           # stars that get their name written next to them
+LABEL_LIMIT = 5           # stars that get their name written next to them
 FEATURED_LIMIT = 3
 NOW_DAYS, YEAR_DAYS = 30, 365
 
@@ -185,6 +185,7 @@ class GalaxyModel:
     labels: frozenset         # keys (Repo.key) of the repositories that get a label
     order: tuple              # every drawn repository's key, oldest first (the entrance order)
     today: Optional[date] = None   # the day a star's state is judged against
+    captions: Optional[dict] = None
 
 
 def galaxy(snap: Snapshot, config: dict) -> GalaxyModel:
@@ -214,5 +215,6 @@ def galaxy(snap: Snapshot, config: dict) -> GalaxyModel:
         labels=frozenset(named[:LABEL_LIMIT]),
         order=tuple(r.key for r in oldest_first(repos)),
         today=snap.today,
+        captions={full_key(p["repo"], snap.login): p["label"] for p in config.get("projects", []) if "label" in p},
     )
 

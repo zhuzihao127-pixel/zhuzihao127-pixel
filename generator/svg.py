@@ -183,12 +183,13 @@ def comet(path_id: str, theme, motion, cycle: float, start: float, tail: float =
 
 def frame(theme, width: int, height: int, body: str, title: str, desc: str, defs: str = "",
           motion=None) -> str:
-    """Wrap a plate's body into a complete, accessible SVG on the theme's background."""
-    css = motion.css() if motion is not None else ""
+    """Adaptive plates inherit the page background, including GitHub Dimmed."""
+    background = "" if theme.css else f'<rect width="{width}" height="{height}" rx="10" fill="{theme.bg}"/>'
+    css = theme.css + (motion.css() if motion is not None else "")
     if css:
         defs += f"<style>{css}</style>"
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" '
             f'height="{height}" role="img" aria-labelledby="t d">'
             f'<title id="t">{esc(title)}</title><desc id="d">{esc(desc)}</desc>'
             + (f"<defs>{defs}</defs>" if defs else "")
-            + f'<rect width="{width}" height="{height}" rx="10" fill="{theme.bg}"/>{body}</svg>')
+            + background + body + "</svg>")
