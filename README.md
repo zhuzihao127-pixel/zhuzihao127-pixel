@@ -3,7 +3,7 @@
   <img src="./assets/generated/observatory-header.svg" width="850" alt="zhuzihao127-pixel 的开源星图，展示计算机视觉项目和参与贡献的 AI Agent 工具">
 </picture>
 
-我是计算机技术硕士研究生，研究**视觉语言模型如何解读乳腺超声图像**。当模型在报告里写下「边界不清」时，它能指出图像中支持这个判断的那段病灶边缘吗？
+我是计算机技术硕士研究生。
 
 ## 01　视觉项目
 
