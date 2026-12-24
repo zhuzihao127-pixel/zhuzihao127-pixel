@@ -1,4 +1,4 @@
-"""Contributions: a year of weekly totals, drawn the way a variable star's brightness is charted.
+"""Contributions: weekly totals, drawn the way a variable star's brightness is charted.
 
 Each week is an observation, the curve through them is a moving average, and
 the brightest week is marked with a star. Without a contribution calendar
@@ -20,6 +20,8 @@ CHART_TEXT = {
     "en": {
         "title": "Contributions",
         "caption": "contributions in the last year",
+        "window_caption": "contributions in {weeks} weeks",
+        "window_total": "{count:,} contributions in {weeks} weeks",
         "empty": "No contribution data yet",
         "total": "{count:,} contributions in the last year",
         "busiest": "busiest week: {peak}",
@@ -27,14 +29,17 @@ CHART_TEXT = {
         "rate": "{count:,} a week",
         "months": MONTHS,
         "mobile_months": tuple(month[0] for month in MONTHS),
-        "metrics": {"stars": ("star", "stars"), "prs": ("pull request", "pull requests"),
+        "metrics": {"year": ("in the last year", "in the last year"),
+                    "stars": ("star", "stars"), "prs": ("pull request", "pull requests"),
                     "issues": ("issue", "issues"), "repos": ("repository", "repositories")},
         "separator": "; ",
         "period": ".",
     },
     "zh-CN": {
         "title": "GitHub 贡献曲线",
-        "caption": "过去一年贡献次数",
+        "caption": "次贡献 · 过去一年",
+        "window_caption": "次贡献 · 近 {weeks} 周",
+        "window_total": "近 {weeks} 周共 {count:,} 次贡献",
         "empty": "暂无贡献记录",
         "total": "过去一年共 {count:,} 次贡献",
         "busiest": "贡献最多的一周为 {peak}",
@@ -42,8 +47,8 @@ CHART_TEXT = {
         "rate": "每周 {count:,} 次",
         "months": ZH_MONTHS,
         "mobile_months": ZH_MONTHS,
-        "metrics": {"stars": ("星标", "星标"), "prs": ("拉取请求", "拉取请求"),
-                    "issues": ("议题", "议题"), "repos": ("仓库", "仓库")},
+        "metrics": {"year": ("近一年贡献", "近一年贡献"), "stars": ("星标", "星标"), "prs": ("累计 PR", "累计 PR"),
+                    "issues": ("议题", "议题"), "repos": ("公开仓库", "公开仓库")},
         "separator": "，",
         "period": "。",
     },
@@ -52,7 +57,7 @@ MAX_NUMBERS = 3
 PEAK_STAR = 6                     # the peak is drawn as bright as a repository with this many stargazers
 PEAK_REACH = 12                   # pixels around the peak's star that other text keeps off
 STAGGER = 0.022                   # seconds between one week rising and the next
-LEVEL_SIZE, PEAK_SIZE, MONTH_SIZE = 11.5, 12.5, 11.5
+LEVEL_SIZE, PEAK_SIZE, MONTH_SIZE = 12, 13.5, 12.5
 
 
 def moving_average(values, window: int = 5) -> list:
@@ -111,10 +116,13 @@ def _summary(series, numbers: list, text: dict) -> str:
     parts = []
     if series:
         values, dates, total, peak = series
-        parts.append(text["total"].format(count=total))
+        parts.append(text["total"].format(count=total, weeks=len(values)))
         if values[peak]:
             parts.append(text["busiest"].format(peak=_peak_text(values[peak], dates[peak], text)))
-    parts += [f"{value} {label}" for value, label in numbers]
+    if text["months"] == ZH_MONTHS:
+        parts += [f"{label} {value}" for value, label in numbers]
+    else:
+        parts += [f"{value} {label}" for value, label in numbers]
     return (text["separator"].join(parts) or text["empty"]) + text["period"]
 
 
@@ -163,7 +171,7 @@ def _numbers_only(numbers: list, theme, mobile: bool, ts: Typesetter, empty: str
     width, margin = (390, 24) if mobile else (850, 44)
     height = 110 if mobile else 120
     if not numbers:
-        return height, ts.line(margin, height / 2 + 6, empty, 16, theme.mute, "italic")
+        return height, ts.line(margin, height / 2 + 6, empty, 16, theme.mute, "regular")
     column = (width - 2 * margin) / MAX_NUMBERS
     size, label_size = (28, 13) if mobile else (36, 15)
     top = height / 2 + (2 if mobile else 4)
@@ -171,15 +179,22 @@ def _numbers_only(numbers: list, theme, mobile: bool, ts: Typesetter, empty: str
     for k, (value, label) in enumerate(numbers):
         x = margin + k * column
         body.append(ts.line(x, top, wrap(value, size, "light", column - 12, max_lines=1)[0], size, theme.ink, "light"))
-        body.append(ts.line(x + 1, top + (22 if mobile else 26), label, label_size, theme.mute, "italic"))
+        body.append(ts.line(x + 1, top + (22 if mobile else 26), label, label_size, theme.mute, "regular"))
     return height, "".join(body)
 
 
 def render(series, counters: dict, metrics: list, theme, mobile: bool = False, motion: bool = True,
-           *, locale: str = "en") -> str:
+           *, locale: str = "en", window=None) -> str:
     """series is what model.weekly_series returns, or None without a calendar."""
-    mo, ts = Motion(motion), Typesetter()
+    mo, ts = Motion(motion, entrance=not theme.css), Typesetter()
     text = CHART_TEXT[locale]
+    if series and window:
+        values, dates, annual, _ = series
+        values, dates = values[-window:], dates[-window:]
+        series = values, dates, sum(values), values.index(max(values))
+        counters = dict(counters, year=annual)
+        text = dict(text, caption=text["window_caption"].format(weeks=len(values)),
+                    total=text["window_total"])
     numbers = _numbers(counters, metrics, text["metrics"])
     width = 390 if mobile else 850
     if not series:
@@ -187,9 +202,9 @@ def render(series, counters: dict, metrics: list, theme, mobile: bool = False, m
         return frame(theme, width, height, body, text["title"], _summary(None, numbers, text), ts.defs(), mo)
 
     values, dates, total, peak = series
-    height = 266 if mobile else 254
+    height = 244 if mobile else 228
     x0, x1 = (24, width - 24) if mobile else (44, width - 44)
-    base, top = height - 42, (116 if mobile else 100)
+    base, top = height - 42, (116 if mobile else 96)
     most, weeks = max(values), len(values)
 
     def at_x(i: int) -> float:
@@ -202,36 +217,36 @@ def render(series, counters: dict, metrics: list, theme, mobile: bool = False, m
 
     # the total, as large as the line allows, and its caption right after it
     title_y, caption_size = (48, 14.5) if mobile else (52, 17)
-    caption_width = measure(text["caption"], caption_size, "italic")
+    caption_width = measure(text["caption"], caption_size, "regular")
     size = 32 if mobile else 38
     while size > 22 and x0 + measure(f"{total:,}", size, "light") + 10 + caption_width > x1:
         size -= 2
     figure = wrap(f"{total:,}", size, "light", x1 - x0, max_lines=1)[0]
     caption_x = x0 + measure(figure, size, "light") + 10
     body.append(ts.line(x0, title_y, figure, size, theme.ink, "light"))
-    caption = wrap(text["caption"], caption_size, "italic", x1 - caption_x, max_lines=1) if x1 - caption_x > 40 else []
+    caption = wrap(text["caption"], caption_size, "regular", x1 - caption_x, max_lines=1) if x1 - caption_x > 40 else []
     if caption:
-        body.append(ts.line(caption_x, title_y, caption[0], caption_size, theme.mute, "italic"))
-    title_end = caption_x + (measure(caption[0], caption_size, "italic") if caption else 0)
+        body.append(ts.line(caption_x, title_y, caption[0], caption_size, theme.mute, "regular"))
+    title_end = caption_x + (measure(caption[0], caption_size, "regular") if caption else 0)
 
     # the other counters: a row under the title on mobile, a column each at the right on desktop
     if mobile:
         x = x0
         for value, label in numbers:
-            value_width, label_width = measure(value, 17), measure(label, 13, "italic")
+            value_width, label_width = measure(value, 17), measure(label, 13, "regular")
             if x + value_width + 5 + label_width > x1:
                 break
             body.append(ts.line(x, 80, value, 17, theme.ink))
-            body.append(ts.line(x + value_width + 5, 80, label, 13, theme.mute, "italic"))
+            body.append(ts.line(x + value_width + 5, 80, label, 13, theme.mute, "regular"))
             x += value_width + 5 + label_width + 14
     else:
-        columns = [max(measure(value, 22, "regular"), measure(label, 13, "italic")) for value, label in numbers]
+        columns = [max(measure(value, 22, "regular"), measure(label, 13, "regular")) for value, label in numbers]
         while columns and x1 - sum(columns) - 30 * (len(columns) - 1) < title_end + 24:
             columns.pop()
         x = x1
         for (value, label), column in reversed(list(zip(numbers, columns))):
             body.append(ts.line(x, 42, value, 22, theme.ink, "regular", anchor="end"))
-            body.append(ts.line(x, 60, label, 13, theme.mute, "italic", anchor="end"))
+            body.append(ts.line(x, 60, label, 13, theme.mute, "regular", anchor="end"))
             x -= column + 30
 
     # reference levels and the baseline; the labels and the peak's name are placed together, further down
@@ -243,22 +258,25 @@ def render(series, counters: dict, metrics: list, theme, mobile: bool = False, m
     # the curve: written once, used for the glow, the line and the travelling light
     curve = smooth_path([(at_x(i), at_y(v)) for i, v in enumerate(moving_average(values))], top, base)
     defs = [star_defs(theme) if most else "", path_def("cv", curve),
-            f'<linearGradient id="ws" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{theme.ink}" '
-            f'stop-opacity=".2"/><stop offset="1" stop-color="{theme.ink}" stop-opacity="0"/></linearGradient>']
+            f'<linearGradient id="ws" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{theme.now}" '
+            f'stop-opacity=".2"/><stop offset="1" stop-color="{theme.now}" stop-opacity="0"/></linearGradient>']
     body.append(f'<path d="{curve}L{x1} {base}L{x0} {base}Z" fill="url(#ws)"{mo.cls("soft", delay=1.5)}/>')
     drawing = mo.cls("ldraw", delay=0.45)
-    body.append(f'<use href="#cv" stroke="{theme.ink}" stroke-width="6" stroke-opacity=".1" stroke-linecap="round"{drawing}/>')
-    body.append(f'<use href="#cv" stroke="{theme.ink}" stroke-width="1.6" stroke-opacity=".8" stroke-linecap="round"{drawing}/>')
+    body.append(f'<use href="#cv" stroke="{theme.now}" stroke-width="6" stroke-opacity=".1" stroke-linecap="round"{drawing}/>')
+    body.append(f'<use href="#cv" stroke="{theme.now}" stroke-width="2" stroke-opacity=".95" stroke-linecap="round"{drawing}/>')
 
     # the weeks rise from the baseline, left to right
-    radius = 1.7 if mobile else 2
+    radius = 3 if mobile else 3.5
     dots = []
     for i, value in enumerate(values):
         if most and i == peak:
             continue
         rising = mo.cls("rise", delay=i * STAGGER or None, vars={"d": f"{num(base - at_y(value))}px"})
-        dots.append(f'<circle cx="{num(at_x(i))}" cy="{num(at_y(value))}" r="{radius}"{rising}/>')
-    body.append(f'<g fill="{theme.ink}" fill-opacity=".9">{"".join(dots)}</g>')
+        if value:
+            dots.append(f'<path d="M{num(at_x(i))} {base}V{num(at_y(value))}" '
+                        f'stroke="{theme.now}" stroke-opacity=".24" stroke-dasharray="2 3"/>')
+        dots.append(f'<circle cx="{num(at_x(i))}" cy="{num(at_y(value))}" r="{radius if value else 2}"{rising}/>')
+    body.append(f'<g fill="{theme.now}" fill-opacity=".96">{"".join(dots)}</g>')
     body.append(comet("cv", theme, mo, cycle=12, start=3.4))
 
     # the peak is a star, named beside it
@@ -272,20 +290,25 @@ def render(series, counters: dict, metrics: list, theme, mobile: bool = False, m
                             anchor="start" if side == "left" else "end"))
     if most:
         px, py = at_x(peak), at_y(most)
+        body.append(f'<path d="M{num(px)} {base}V{num(py)}" stroke="{theme.year}" '
+                    'stroke-opacity=".55" stroke-dasharray="2 3"/>')
         body.append(f'<g transform="translate({num(px)} {num(py)})"><g{mo.cls("pop", delay=peak * STAGGER + 0.2)}>'
-                    f'{star(PEAK_STAR, "now", theme, mo)}</g></g>')
+                    f'{star(PEAK_STAR, "year", theme, mo)}</g></g>')
         body.append(ts.line(label_x, py + 4, peak_text, PEAK_SIZE, theme.ink, "regular", anchor,
                             mo.cls("soft", delay=peak * STAGGER + 0.5)))
 
-    # month marks use shorter names on mobile where the locale has them
+    # Short windows show week starts. On phones, leave room between the dates.
     months = text["mobile_months" if mobile else "months"]
-    month = dates[0].month
-    for i, day in enumerate(dates):
-        if day.month != month:
-            month = day.month
-            name = months[month - 1]
-            body.append(f'<path d="M{num(at_x(i))} {base}v5" stroke="{theme.mute}"/>')
-            body.append(ts.line(at_x(i), base + 20, name, MONTH_SIZE, theme.mute, anchor="middle"))
+    if window and weeks <= 16:
+        step = 2 if mobile else 1
+        ticks = [(i, f"{day.month}/{day.day}") for i, day in enumerate(dates)
+                 if (weeks - i - 1) % step == 0]
+    else:
+        ticks = [(i, months[day.month - 1]) for i, day in enumerate(dates)
+                 if i and day.month != dates[i - 1].month and (not mobile or day.month % 2)]
+    for i, label in ticks:
+        body.append(f'<path d="M{num(at_x(i))} {base}v5" stroke="{theme.mute}"/>')
+        body.append(ts.line(at_x(i), base + 20, label, MONTH_SIZE, theme.mute, anchor="middle"))
 
     defs.append(ts.defs())
     return frame(theme, width, height, "".join(body), text["title"], _summary(series, numbers, text), "".join(defs), mo)

@@ -2,25 +2,37 @@ username: zhuzihao127-pixel
 
 profile:
   name: zhuzihao127-pixel
-  tagline: 医学影像 AI · AI Agent 开源贡献
-  philosophy: Applied AI & Scientific Computing
+  tagline: 医学影像 · 视觉语言模型 · AI Agent
+  philosophy: Medical Imaging & Open Source
   observatory: true
+  adaptive: true
 
 galaxy_arms:
-  - name: AI 与医学影像
+  - name: Computer Vision
     items: [Python]
-  - name: AI Agent 开源
+  - name: AI Agents
     items: [Go]
 
 projects:
   - repo: zhuzihao127-pixel/cat-pose-monitor
+    label: Cat Pose
     description: Cat pose monitoring with 17 keypoints, webcam preview and JSONL export.
     arm: 0
   - repo: zzet/gortex
+    label: Gortex
     description: Code-intelligence engine for AI agents (contributor).
     arm: 1
   - repo: shuxiachai/academic-commercialization-agent
-    description: Multi-agent research-to-commercialization assessment (contributor).
+    label: Academic Agent
+    description: Research commercialization assessment (contributor).
+    arm: 1
+  - repo: Abilityai/trinity
+    label: Trinity
+    description: Self-hosted AI agent platform (contributor).
+    arm: 1
+  - repo: FalkorDB/GraphRAG-SDK
+    label: GraphRAG SDK
+    description: Knowledge graph tools for retrieval (contributor).
     arm: 1
 
 theme:
@@ -31,4 +43,5 @@ motion: true
 
 stats:
   locale: zh-CN
-  metrics: [prs, stars]
+  metrics: [year, prs, repos]
+  weeks: 12

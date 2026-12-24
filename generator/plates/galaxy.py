@@ -45,15 +45,16 @@ class Geometry:
     """Where things are: the frame, the core, the spiral."""
 
     def __init__(self, mobile: bool, arms: int) -> None:
-        self.width, self.height = (390, 478) if mobile else (850, 430)
-        self.cx, self.cy, self.radius = (195, 282, 172) if mobile else (630, 215, 196)
+        self.width, self.height = (390, 428) if mobile else (850, 360)
+        self.cx, self.cy, self.radius = (195, 294, 172) if mobile else (624, 206, 196)
         self.arms = max(arms, 1)
         self.b = math.log(self.radius / R0) / (TURNS * 2 * math.pi)
         self.k = math.exp(self.b * PHI)
 
     def angle(self, arm: int) -> float:
         """The direction in which an arm leaves the core, in radians."""
-        return math.radians(35) + arm * 2 * math.pi / self.arms
+        # Rotate the portrait map so the outer labels clear the title and edges.
+        return math.radians(289 if self.width < 500 else 270) + arm * 2 * math.pi / self.arms
 
     def plane(self, arm: int, r: float, stretch: float = 1.0) -> tuple:
         """The point of an arm at distance r from the core, relative to the core."""
@@ -265,7 +266,7 @@ ARM_NAME_FALLBACK_WIDTH = 110     # outside the font a name cannot bend along th
 
 
 def label_size(geo: Geometry) -> float:
-    return 12.5 if geo.width < 500 else 13.5
+    return 14 if geo.width < 500 else 14.5
 
 
 def label_text(name: str, geo: Geometry) -> str:
@@ -304,7 +305,7 @@ def place_labels(names: list, positions: dict, stars: dict, geo: Geometry, obsta
     for name in sorted(names, key=lambda n: (-stars.get(n, 0), n)):
         x, y = positions[name]
         width = measure(label_text((texts or {}).get(name, name), geo), size, LABEL_STYLE)
-        reach = spike_half(stars.get(name, 0)) + 5
+        reach = min(spike_half(stars.get(name, 0)), 16) + 5
         spots = [(side, y + 4.5 + dy, abs(dy) / 15 + (0 if side == "start" else 0.5))
                  for dy in (0, -15, 15, -30, 30, -45, 45, -60, 60, -75, 75, -90, 90, -105, 105) for side in ("start", "end")]
         spots += [("middle", y - reach - 1, 4.0), ("middle", y + reach + ascent - 3, 4.5)]
@@ -392,12 +393,12 @@ def _identity(profile: dict, theme, geo: Geometry, ts: Typesetter) -> tuple:
     size = largest
     while size > smallest and measure(name, size, "light") > room:
         size -= 2
-    y = 58 if mobile else 196
+    y = 58 if mobile else 161
     lines = [(left, y, (wrap(name, size, "light", room, max_lines=1) or [""])[0], size, theme.ink, "light")]
     tagline = str(profile.get("tagline") or "")
-    tag_size = 17 if mobile else 20
+    tag_size = 17 if mobile else 19
     lines.append((left + (0 if mobile else 1), y + (26 if mobile else 32),
-                  (wrap(tagline, tag_size, "italic", room, max_lines=1) or [""])[0], tag_size, theme.mute, "italic"))
+                  (wrap(tagline, tag_size, "regular", room, max_lines=1) or [""])[0], tag_size, theme.ink, "regular"))
     if not mobile:
         for index, line in enumerate(wrap(str(profile.get("philosophy") or ""), 14.5, "italic", min(room, 320),
                                           balance=True)):
@@ -412,9 +413,9 @@ def _identity(profile: dict, theme, geo: Geometry, ts: Typesetter) -> tuple:
 def _observatory(geo: Geometry, theme, motion: Motion) -> tuple[str, str]:
     """Gradient haze and a timed orbit around the existing star field."""
     mobile = geo.width < 500
-    left, label_y, rule_y = (24, 24, 102) if mobile else (44, 139, 245)
+    left, label_y, rule_y = (24, 22, 102) if mobile else (44, 101, 214)
     rx, ry = (155, 64) if mobile else (180, 71)
-    violet = "#a58aff" if theme.dark else "#6750b4"
+    violet = theme.haze if theme.css else ("#a58aff" if theme.dark else "#6750b4")
     haze_opacity = ".34" if theme.dark else ".22"
     orbit = f"M{-rx} 0a{rx} {ry} 0 1 0 {2 * rx} 0a{rx} {ry} 0 1 0 {-2 * rx} 0Z"
     defs = (
@@ -437,8 +438,10 @@ def _observatory(geo: Geometry, theme, motion: Motion) -> tuple[str, str]:
         'stroke-width=".7" stroke-dasharray="1 5"/>'
         '<use href="#orbit-track" stroke="url(#signal)" stroke-width=".8" stroke-opacity=".49"/>'
         f'</g>{trail}</g>'
-        f'<text x="{left}" y="{label_y}" fill="{theme.mute}" font-size="10" '
-        'font-family="monospace" letter-spacing="1.6">开源星图 · OPEN SOURCE ATLAS</text>'
+        f'<g transform="translate({left + 7} {label_y - 4})" fill="{theme.now}">'
+        '<path d="M0 -10Q1 -1 9 0Q1 1 0 10Q-1 1 -9 0Q-1 -1 0 -10Z"/></g>'
+        f'<text x="{left + 25}" y="{label_y}" fill="{theme.now}" font-size="11" '
+        'font-family="monospace" letter-spacing="2.2">OPEN SOURCE ATLAS</text>'
         f'<g transform="translate({left} {rule_y})"><rect width="126" height="2" rx="1" fill="url(#signal)"'
         f'{motion.cls("grow", delay=.15, duration=1.7)}/></g></g>'
     )
@@ -534,7 +537,7 @@ def render(model, profile: dict, theme, mobile: bool = False, motion: bool = Tru
 
 def _compose(model, profile: dict, theme, mobile: bool, motion: bool, seed: str, keep: float) -> str:
     geo = Geometry(mobile, len(model.arms))
-    mo, ts = Motion(motion), Typesetter()
+    mo, ts = Motion(motion, entrance=not theme.css), Typesetter()
     rng = random.Random(f"galaxy:{seed}")
     cuts = arm_cuts(model, geo)
     repos = {r.key: r for arm in model.arms for r in arm.repos}
@@ -544,14 +547,14 @@ def _compose(model, profile: dict, theme, mobile: bool, motion: bool, seed: str,
     dust_defs, dust_body = dust(geo, cuts, theme, rng, mo, keep)
     positions = place_stars(model, geo, seed)
     ids = [1000]                                           # bloom path ids of the actors, clear of the dust's
-    actors = _actors(geo, cuts, theme, rng, mo, ids, keep) if motion else ""
+    actors = _actors(geo, cuts, theme, rng, mo, ids, keep) if mo.entrance else ""
 
     mo.define("ignite", f".ignite{{animation:ignite 1.9s ease-out {num(T_IN * 0.7, 2)}s both}}"
                         "@keyframes ignite{0%{transform:scale(.08);opacity:0}38%{transform:scale(1.35);opacity:1}"
                         "100%{transform:scale(1)}}")
     mo.define("arrive", f".arrive{{animation:arrive 1.2s ease-out {num(T_IN + 0.1, 2)}s both}}"
                         "@keyframes arrive{from{opacity:0}}")
-    hot = "#ffffff" if theme.dark else theme.haze
+    hot = "#ffffff" if theme.dark else theme.now
     k = (0.9, 0.42, 0.09) if theme.dark else (0.4, 0.2, 0.06)
     defs = [
         star_defs(theme),
@@ -559,7 +562,6 @@ def _compose(model, profile: dict, theme, mobile: bool, motion: bool, seed: str,
         f'<stop offset=".14" stop-color="{theme.haze}" stop-opacity="{k[1]}"/>'
         f'<stop offset=".5" stop-color="{theme.haze}" stop-opacity="{k[2]}"/>'
         f'<stop offset="1" stop-color="{theme.haze}" stop-opacity="0"/></radialGradient>',
-        '<filter id="lb" x="-40%" y="-80%" width="180%" height="260%"><feGaussianBlur stdDeviation="5.5"/></filter>',
         dust_defs,
     ]
     body = [sky,
@@ -602,19 +604,21 @@ def _compose(model, profile: dict, theme, mobile: bool, motion: bool, seed: str,
     size = label_size(geo)
     identity, identity_boxes = _identity(profile, theme, geo, ts)
     arm_names = arm_name_paths(model, geo)
+    # Keep project names clear of the bright, moving core.
+    identity_boxes.append((geo.cx - 34, geo.cy - 30, 68, 60))
     # what a star's name should stay off if it can: every stretch of an arm's name
     half = size * 0.75
     stretches = [(px - half, py - half, 2 * half, 2 * half) for _name, points in arm_names for px, py in points]
     star_counts = {name: r.stars for name, r in repos.items()}
-    written = {name: r.name for name, r in repos.items()}
+    written = {name: (model.captions or {}).get(name, r.name) for name, r in repos.items()}
     labels = []
     for name, (x, baseline, anchor, box) in place_labels(sorted(model.labels & set(positions)), positions,
                                                           star_counts, geo, identity_boxes, written,
                                                           stretches).items():
         labels.append(f'<g{mo.cls("soft", delay=when[name] + 0.35)}>'
                       f'<rect x="{num(box[0])}" y="{num(box[1])}" width="{num(box[2])}" height="{num(box[3])}" rx="8" '
-                      f'fill="{theme.chip[0]}" fill-opacity="{theme.chip[1]}" filter="url(#lb)"/>'
-                      f'{ts.line(x, baseline, label_text(written[name], geo), size, theme.ink, LABEL_STYLE, anchor, halo=(theme.bg, 2.4, 0.55))}</g>')
+                      f'fill="{theme.chip[0]}" fill-opacity="{theme.chip[1]}" stroke="{theme.faint}" stroke-width=".6"/>'
+                      f'{ts.line(x, baseline, label_text(written[name], geo), size, theme.ink, LABEL_STYLE, anchor)}</g>')
     # arm names go under the stars and their names, as in a chart where the grid is drawn first
     if arm_names:
         curved = "".join(ts.on_curve(points, name, size, theme.mute, "italic", halo=(theme.bg, 3.5, 1))

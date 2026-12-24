@@ -37,6 +37,8 @@ class Theme:
     ramp: tuple[str, ...]                  # the eight steps of the language band
     chip: tuple[str, float]                # backdrop behind a star's name: colour, opacity
 
+    css: str = ""                        # embedded palette for an adaptive plate
+
     @property
     def dark(self) -> bool:
         return self.mode == "dark"
@@ -58,17 +60,17 @@ def _base(palette: str, mode: str, bg: str = "", ink: str = "") -> Theme:
     """The palette in one mode. bg and ink, when given, replace the palette's own before anything is derived."""
     dark = mode == "dark"
     own_bg, own_ink = {
-        ("deep-sky", True): ("#0b1020", "#eef1f6"), ("deep-sky", False): ("#f6f7f9", "#151a24"),
+        ("deep-sky", True): ("#0d1117", "#f0f6fc"), ("deep-sky", False): ("#ffffff", "#182538"),
         ("cyanotype", True): ("#11305a", "#f5f2e9"), ("cyanotype", False): ("#f1f4f9", "#11305a"),
     }[(palette, dark)]
     bg, ink = bg or own_bg, ink or own_ink
     if palette == "deep-sky" and dark:
-        own = dict(now="#9fbcff", year="#fff3dc", dorm="#e0946a", haze="#b4c6f5",
+        own = dict(now="#89c5ff", year="#ffca8f", dorm="#e0946a", haze="#adc5fe",
                    dust=(("#a9c7ff", 0.5), ("#f3f6ff", 0.32), ("#ffb98a", 0.18)), glow=1.0,
                    ramp=("#9fbcff", "#c9d8ff", "#f4f2ec", "#ffe3b8", "#ffc584", "#f0a066", "#d18a5c", "#a86a4a"))
     elif palette == "deep-sky":
-        own = dict(now="#2447b3", year=ink, dorm="#a3502a", haze=ink,
-                   dust=(("#1b2233", 0.55), ("#3b5bc4", 0.28), ("#b5653a", 0.17)), glow=0.6,
+        own = dict(now="#1559b5", year="#ae510a", dorm="#a3502a", haze="#7287ce",
+                   dust=(("#365db7", 0.55), ("#8385c9", 0.28), ("#c47125", 0.17)), glow=0.6,
                    ramp=("#2447b3", "#4f6fd0", "#8a96b8", "#b9a27e", "#c98a4a", "#b8692f", "#a3502a", "#7d3d20"))
     elif dark:
         own = dict(now="#ffb454", year=ink, dorm=ink, haze=ink,
@@ -110,3 +112,22 @@ def get_theme(palette: str, mode: str, overrides: dict | None = None) -> Theme:
     if overrides and mode == "dark":
         theme = _apply_legacy(theme, overrides)
     return theme
+
+
+def adaptive_theme(themes: dict) -> Theme:
+    """Use one set of particles and change its colours with the embedding page."""
+    light = get_theme(themes["light"], "light")
+    dark = get_theme(themes["dark"], "dark", themes["overrides"])
+    colours = {}
+
+    def paint(name, day, night):
+        colours[name] = night
+        return f"var(--{name},{day})"
+
+    fields = {name: paint(name, getattr(light, name), getattr(dark, name))
+              for name in ("bg", "ink", "mute", "faint", "now", "year", "dorm", "haze")}
+    dust = tuple((paint(f"d{i}", day, dark.dust[i % len(dark.dust)][0]), weight)
+                 for i, (day, weight) in enumerate(light.dust))
+    rules = ";".join(f"--{name}:{value}" for name, value in colours.items())
+    css = f"@media (prefers-color-scheme: dark){{:root{{{rules}}}}}"
+    return replace(light, **fields, dust=dust, glow=0.78, chip=(fields["bg"], 0.85), css=css)

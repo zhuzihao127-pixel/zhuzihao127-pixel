@@ -77,6 +77,9 @@ def validate_config(config: dict) -> dict:
     if not isinstance(profile.get("observatory", False), bool):
         raise ConfigError("'profile.observatory' must be true or false.")
 
+    if not isinstance(profile.get("adaptive", False), bool):
+        raise ConfigError("'profile.adaptive' must be true or false.")
+
     # galaxy_arms — required, must be a list
     galaxy_arms = config.get("galaxy_arms", [])
     if not isinstance(galaxy_arms, list) or not galaxy_arms:
@@ -115,6 +118,8 @@ def validate_config(config: dict) -> dict:
             raise ConfigError(f"projects[{i}] must be a mapping.")
         if not proj.get("repo"):
             raise ConfigError(f"projects[{i}].repo is required.")
+        if "label" in proj and (not isinstance(proj["label"], str) or not proj["label"].strip()):
+            raise ConfigError(f"projects[{i}].label must be non-empty text.")
         arm_idx = proj.get("arm", 0)
         if isinstance(arm_idx, bool) or not isinstance(arm_idx, int) or arm_idx < 0 or arm_idx >= len(galaxy_arms):
             raise ConfigError(
@@ -177,6 +182,9 @@ def validate_config(config: dict) -> dict:
     stats = _section(config, "stats")
     if stats.get("locale", "en") not in ("en", "zh-CN"):
         raise ConfigError("'stats.locale' must be 'en' or 'zh-CN'.")
+    weeks = stats.get("weeks")
+    if weeks is not None and (type(weeks) is not int or not 1 <= weeks <= 53):
+        raise ConfigError("'stats.weeks' must be an integer between 1 and 53.")
     metrics = stats.get("metrics")
     if metrics is None:
         metrics = list(DEFAULT_METRICS)
