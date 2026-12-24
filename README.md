@@ -3,8 +3,6 @@
   <img src="./assets/generated/observatory-header.svg" width="850" alt="zhuzihao127-pixel 的开源星图，展示计算机视觉项目和参与贡献的 AI Agent 工具">
 </picture>
 
-我是计算机技术硕士研究生。
-
 ## 01　视觉项目
 
 **[Cat Pose Monitor](https://github.com/zhuzihao127-pixel/cat-pose-monitor)**　`Python`　`ONNX Runtime`
